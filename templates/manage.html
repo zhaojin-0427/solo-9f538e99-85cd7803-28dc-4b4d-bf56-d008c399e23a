@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>框选人物 · {{ photo.orig_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap wide">
+  <header class="page-head">
+    <h1>框选人物并标记授权</h1>
+    <p class="sub">
+      原图 {{ photo.width }}×{{ photo.height }} px ·
+      <a href="{{ url_for('original', manage_key=photo.manage_key) }}" target="_blank" rel="noopener">查看原图</a>
+    </p>
+  </header>
+
+  {% include "_flashes.html" %}
+
+  <p id="status-notice" class="status-notice" role="status" aria-live="polite"></p>
+
+
+  <section class="card">
+    <h2>2. 在图上框出人物</h2>
+    <p class="hint">从左上往右下拖出一个矩形；<strong>旋钮</strong>可微调边角。坐标会按整像素保存。最多 {{ max_people }} 人。</p>
+    <div class="canvas-shell">
+      <div id="canvas-host" class="canvas-host" data-src="{{ url_for('original', manage_key=photo.manage_key) }}">
+        <img id="photo-img" alt="合照原图" draggable="false">
+        <div id="overlay" class="overlay"></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span id="zoom-label" class="hint">缩放：适应宽度</span>
+      <button type="button" id="zoom-reset" class="ghost">适应宽度</button>
+      <button type="button" id="zoom-in" class="ghost">放大</button>
+      <button type="button" id="zoom-out" class="ghost">缩小</button>
+    </div>
+  </section>
+
+  <section class="card" id="people">
+    <h2>3. 人物与授权</h2>
+    <div id="box-list" class="box-list"></div>
+    <div class="toolbar">
+      <button type="button" id="save-boxes">保存人物框与授权</button>
+      <span id="save-state" class="hint">已保存 {{ saved_count }} 个框</span>
+    </div>
+    <div class="toolbar">
+      <span class="hint">修改后请先保存，再找裁框。撤回授权也可以直接在下方每行点“撤回”。</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. 找竖版裁框（4∶5）</h2>
+    <form method="post" action="{{ url_for('make_preview', manage_key=photo.manage_key) }}" id="preview-form" class="stack">
+      <label class="inline-label">
+        <span>以谁为主角</span>
+        <select name="selected_box_id" id="selected-box" required>
+          <option value="">— 选择一位已授权的人 —</option>
+        </select>
+      </label>
+      <button type="submit">保存状态并查找最大裁框</button>
+    </form>
+    <p class="hint">裁框会完整保留选中人物，并避开每个未授权人物框内的所有像素；放不下会直接提示。</p>
+  </section>
+
+  {% if links %}
+  <section class="card" id="links">
+    <h2>5. 给读者的入口</h2>
+    <p class="hint">固定链接直接返回裁好的 PNG；<code>/view</code> 是带下载按钮的网页版。两者都会在打开时按当前授权复查。</p>
+    <table class="table">
+      <thead><tr><th>裁图 PNG</th><th>网页版</th><th>当前状态</th></tr></thead>
+      <tbody>
+      {% for item in links %}
+        <tr>
+          <td><a href="{{ url_for('shared_image', link_key=item.link.link_key) }}" target="_blank" rel="noopener">{{ url_for('shared_image', link_key=item.link.link_key, _external=True) }}</a></td>
+          <td><a href="{{ url_for('shared_view', link_key=item.link.link_key) }}" target="_blank" rel="noopener">{{ url_for('shared_view', link_key=item.link.link_key, _external=True) }}</a></td>
+          <td>
+            {% if item.valid %}<span class="pill ok">正常供图</span>
+            {% else %}<span class="pill bad">停止供图 · {{ item.reason }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+
+  {% if previews %}
+  <section class="card">
+    <h2>最近的预览</h2>
+    <ul class="plain-list">
+      {% for item in previews %}
+      <li>
+        <a href="{{ url_for('preview_page', preview_key=item.preview.preview_key) }}">预览 {{ item.preview.preview_key[:8] }}…</a>
+        · {{ item.crop.width }}×{{ item.crop.height }}
+        {% if item.valid %}<span class="pill ok">符合当前授权</span>{% else %}<span class="pill bad">{{ item.reason }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</main>
+
+<script>
+window.PHOTO_STATE = {
+  maxPeople: {{ max_people }},
+  image: { width: {{ photo.width }}, height: {{ photo.height }} },
+  boxes: {{ boxes_json|tojson }},
+  saveUrl: {{ url_for('save_boxes', manage_key=photo.manage_key)|tojson }},
+  revokeUrl: {{ (url_for('manage', manage_key=photo.manage_key) ~ '/boxes/')|tojson }},
+  grantUrl: {{ (url_for('manage', manage_key=photo.manage_key) ~ '/boxes/')|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='editor.js') }}"></script>
+</body>
+</html>

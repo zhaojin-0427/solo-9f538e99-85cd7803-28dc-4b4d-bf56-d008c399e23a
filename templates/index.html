@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>合照竖版封面 · 上传</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap narrow">
+  <header class="page-head">
+    <h1>合照竖版封面</h1>
+    <p class="sub">上传单张 PNG 合照，框出人物、标记公开授权，再裁一张 4∶5 的竖版封面。</p>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul class="flashes">
+      {% for category, message in messages %}
+        <li class="flash {{ category }}">{{ message }}</li>
+      {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <section class="card">
+    <h2>1. 上传合照</h2>
+    <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="stack">
+      <label class="file-label">
+        <span>选择 PNG 文件</span>
+        <input type="file" name="photo" accept="image/png,.png" required>
+      </label>
+      <p class="hint">要求：单帧 PNG，宽和高都不超过 {{ max_side }} 像素。上传后最多可框选 {{ max_people }} 人。</p>
+      <button type="submit">上传并开始框选</button>
+    </form>
+  </section>
+
+  <section class="card muted-card">
+    <h2>流程</h2>
+    <ol class="steps">
+      <li>在合照上框出人物，逐个标记“同意公开”。</li>
+      <li>选一位已授权的人，系统找面积最大、整像素、完整保留该人物、且不碰到任何未授权人物像素的 4∶5 裁框。</li>
+      <li>确认预览后生成固定链接；读者打开就是裁好的 PNG。</li>
+      <li>随时可撤回某人的授权：旧预览发布时会复查，已发布的旧链接再次打开时也会按当前授权复查，覆盖撤回者的裁图停止供图。</li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>

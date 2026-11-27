@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>合照竖版封面</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap shared-page">
+  <section class="figure">
+    <img src="{{ url_for('shared_image', link_key=link.link_key) }}" alt="合照竖版封面">
+  </section>
+  <p class="download"><a href="{{ url_for('shared_image', link_key=link.link_key) }}" download="group-photo-4x5.png">下载这张 PNG</a></p>
+  <p class="hint">裁图依据发布者当前的公开授权。若授权有变动，此图可能自动停止展示。</p>
+</main>
+</body>
+</html>

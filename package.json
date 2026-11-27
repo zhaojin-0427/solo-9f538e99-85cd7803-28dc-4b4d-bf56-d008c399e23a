@@ -1,0 +1,11 @@
+{
+  "name": "group-photo-cover-browser-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "browser-check": "bash tests/run_browser.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

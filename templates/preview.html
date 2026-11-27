@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>裁图预览 · 4∶5</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap wide">
+  <header class="page-head">
+    <h1>裁图预览</h1>
+    <p class="sub">面积最大的整像素 4∶5 裁框 · 完整保留选中人物 · 避开所有未授权像素</p>
+  </header>
+
+  {% include "_flashes.html" %}
+
+  <div class="preview-page">
+    <figure class="preview-figure">
+      {% if valid %}
+        <img src="{{ url_for('preview_image', preview_key=preview.preview_key) }}"
+             alt="按当前授权裁出的 4∶5 预览" width="{{ crop.width }}" height="{{ crop.height }}">
+      {% else %}
+        <div class="blocked-inline">
+          <p class="reason">该预览已不符合当前授权，不能展示：{{ reason }}</p>
+        </div>
+      {% endif %}
+      <figcaption>{{ crop.width }}×{{ crop.height }} px · 位于原图 ({{ crop.x }}, {{ crop.y }})</figcaption>
+    </figure>
+
+    <aside class="card">
+      <h2>检查</h2>
+      <dl class="meta">
+        <dt>原图</dt><dd>{{ photo.width }}×{{ photo.height }} px</dd>
+        <dt>主角</dt>
+        <dd>{% if selected %}{{ selected.name or ('人物 #' ~ selected.id) }}
+          {% if selected.consented %}<span class="pill ok">已授权</span>{% else %}<span class="pill bad">已撤回</span>{% endif %}
+        {% else %}<span class="pill bad">人物框已被删除</span>{% endif %}
+        </dd>
+        <dt>裁框</dt><dd>x={{ crop.x }}, y={{ crop.y }}, w={{ crop.width }}, h={{ crop.height }}</dd>
+        <dt>尺寸构成</dt><dd>4k × 5k，k = {{ crop.scale }}，精确 4∶5</dd>
+      </dl>
+
+      {% if valid %}
+        {% if link %}
+          <p class="hint">该预览已有固定链接：</p>
+          <p><a href="{{ url_for('shared_image', link_key=link.link_key) }}" target="_blank" rel="noopener">{{ url_for('shared_image', link_key=link.link_key, _external=True) }}</a></p>
+        {% else %}
+          <form method="post" action="{{ url_for('publish_preview', preview_key=preview.preview_key) }}">
+            <button type="submit">确认并生成固定链接</button>
+          </form>
+          <p class="hint">发布时会按此刻的授权再复查一遍。</p>
+        {% endif %}
+      {% else %}
+        <p class="hint">该预览不能发布。请回到编辑页，按当前授权重新找框。</p>
+      {% endif %}
+
+      <p><a href="{{ url_for('manage', manage_key=photo.manage_key) }}">返回编辑页</a></p>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
