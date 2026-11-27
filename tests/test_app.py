@@ -405,6 +405,62 @@ def test_deleting_a_frame_used_by_a_published_link_is_refused(client):
     assert client.get(f"/s/{link['link_key']}").status_code == 410
 
 
+def test_client_id_is_echoed_so_new_frames_keep_their_identity(client):
+    """The browser pairs locally-created frames with the ids the server
+    assigns via an echoed, request-scoped client_id."""
+    manage_key = upload(client)
+    response = client.post(
+        f"/api/photo/{manage_key}/boxes",
+        json={
+            "boxes": [
+                # Existing frame: real id is absent, client_id is still echoed.
+                {"id": None, "client_id": -7, "name": "甲", "consented": True,
+                 "x0": 10, "y0": 10, "x1": 100, "y1": 200},
+                {"id": None, "client_id": -8, "name": "乙", "consented": False,
+                 "x0": 300, "y0": 10, "x1": 400, "y1": 200},
+            ]
+        },
+    )
+    assert response.status_code == 200
+    saved = response.get_json()["boxes"]
+    by_client = {box["client_id"]: box for box in saved}
+    assert set(by_client) == {-7, -8}
+    first_id = by_client[-7]["id"]
+    assert isinstance(first_id, int) and first_id > 0
+
+    # A later update referencing the now-real id still works and the echo
+    # keeps round-tripping for any new frames in the same request.
+    response = client.post(
+        f"/api/photo/{manage_key}/boxes",
+        json={
+            "boxes": [
+                {"id": first_id, "client_id": -7, "name": "甲改",
+                 "consented": True, "x0": 20, "y0": 10, "x1": 110, "y1": 200},
+                {"id": None, "client_id": -9, "name": "丙", "consented": True,
+                 "x0": 500, "y0": 10, "x1": 600, "y1": 200},
+            ]
+        },
+    )
+    assert response.status_code == 200
+    saved = response.get_json()["boxes"]
+    by_client = {box["client_id"]: box for box in saved}
+    assert by_client[-7]["id"] == first_id  # same record updated, not duplicated
+    assert by_client[-7]["name"] == "甲改"
+    assert by_client[-9]["id"] != first_id
+    assert len(saved) == 2
+
+
+def test_invalid_client_id_is_rejected(client):
+    manage_key = upload(client)
+    response = client.post(
+        f"/api/photo/{manage_key}/boxes",
+        json={"boxes": [{"id": None, "client_id": "nope", "name": "",
+                         "consented": True, "x0": 0, "y0": 0, "x1": 10, "y1": 10}]},
+    )
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+
+
 def test_deleting_an_unrelated_frame_is_allowed_before_publish(client):
     manage_key = upload(client)
     saved = save_boxes(

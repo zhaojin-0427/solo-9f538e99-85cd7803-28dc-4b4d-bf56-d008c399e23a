@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "browser-check": "bash tests/run_browser.sh"
+    "browser-check": "bash tests/run_browser.sh",
+    "editor-save-check": "bash tests/run_editor_save.sh"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

@@ -28,7 +28,7 @@ DATA_DIR=./data flask --app app run --port 8000
 | `GET /` | 上传页 |
 | `POST /upload` | 接收 PNG（单帧，宽高 ≤ 6000 px） |
 | `GET /photo/<manage_key>` | 框选、授权、找框、发布（管理入口，密钥不可猜） |
-| `POST /api/photo/<manage_key>/boxes` | 保存至多 20 个整像素人物框与授权 |
+| `POST /api/photo/<manage_key>/boxes` | 保存至多 20 个整像素人物框与授权；新框 `id` 传 `null` 并带请求级 `client_id`，回执原样回带以便前端接上正式编号 |
 | `POST /photo/<manage_key>/boxes/<id>/revoke` / `grant` | 撤回 / 恢复某人的公开授权 |
 | `POST /photo/<manage_key>/preview` | 以某位已授权者为题找最大 4∶5 裁框 |
 | `GET /preview/<preview_key>` | 预览与发布确认页 |
@@ -55,13 +55,16 @@ DATA_DIR=./data flask --app app run --port 8000
 ## 测试
 
 ```bash
-python3 -m pytest -q                 # 34 项：几何 / 流程 / 撤回 / 重启 / 像素级校验
+python3 -m pytest -q                 # 36 项：几何 / 流程 / 撤回 / 重启 / 像素级 / client_id 回执
 bash tests/run_browser.sh            # 真实 Chromium 走一遍完整流程（需要 playwright）
+bash tests/run_editor_save.sh        # 保存回执与编辑并发：拖框途中回执、等待期增删改、拒绝后重试
 ```
 
 浏览器检查需要一个 Chromium。`tests/run_browser.sh` 会自己起 gunicorn（两个 worker，验证跨进程会话），浏览器依赖可用 `npx playwright install chromium` 安装；本机缺少系统库时可把它们解到 `/tmp/browserlibs` 并用 `LD_LIBRARY_PATH` 指过去，脚本会自动识别该目录。
 
 `tests/browser_check.mjs` 会依次验证：上传、拖框取整像素、保存、找框（断言确切的裁框尺寸与位置 `1260×1575 @ (0, 25)`）、发布、读者取 PNG、像素比对、撤回后 410、重新授权后 200、20 人上限、放不下时的提示。截图输出在 `tests/artifacts/`（已在 gitignore 内）。
+
+`tests/editor_save_check.mjs` 专门覆盖编辑器的保存并发：点保存只提交当时的快照、回执到达时不覆盖等待期间的改动、拖到一半的框在回执后仍能继续拖、新框经 `client_id` 接上正式编号并在后续保存中更新同一行、等待期删除的框不会随回执复活、有未保存或在途保存时拦住找裁框、服务端 409/500 时保留草稿并可重试。
 
 ## 已知限制
 

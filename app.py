@@ -268,9 +268,16 @@ def create_app(config: dict | None = None) -> Flask:
                 if box_id in seen_ids:
                     return None, f"第 {index} 个框重复"
                 seen_ids.add(box_id)
+            # Echoed back in the response so the browser can pair a frame
+            # created locally (negative temp id) with its assigned real id,
+            # even while it keeps editing during the in-flight request.
+            client_id = item.get("client_id")
+            if client_id is not None and type(client_id) is not int:
+                return None, f"第 {index} 个框的临时编号无效"
             cleaned.append(
                 {
                     "id": box_id,
+                    "client_id": client_id,
                     "name": name,
                     "consented": consented,
                     "x0": x0,
@@ -569,6 +576,10 @@ def create_app(config: dict | None = None) -> Flask:
                     box["id"] = cursor.lastrowid
 
             saved = photo_boxes(conn, photo["id"])
+            # Map real ids back to the browser's temp ids.
+            client_ids = {
+                box["id"]: box["client_id"] for box in boxes if box["client_id"] is not None
+            }
 
         return jsonify(
             {
@@ -576,6 +587,7 @@ def create_app(config: dict | None = None) -> Flask:
                 "boxes": [
                     {
                         "id": box["id"],
+                        "client_id": client_ids.get(box["id"]),
                         "name": box["name"],
                         "consented": bool(box["consented"]),
                         "x0": box["x0"],
